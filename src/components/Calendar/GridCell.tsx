@@ -5,7 +5,7 @@ interface GridCellProps {
   cell: GridCellType;
   birthday: string | null;
   onCellClick: (cell: GridCellType) => void;
-  onCellMouseDown: (cell: GridCellType) => void;
+  onCellMouseDown: (cell: GridCellType, button?: number) => void;
   onCellMouseEnter: (cell: GridCellType) => void;
   onCellMouseUp: (cell: GridCellType) => void;
   isInDragSelection: boolean;
@@ -44,7 +44,10 @@ export function GridCell({
         ${isInDragSelection ? "bg-blue-100!" : ""}
       `}
       onClick={() => onCellClick(cell)}
-      onMouseDown={() => onCellMouseDown(cell)}
+      onMouseDown={(e) => {
+        e.preventDefault(); // avoid text selection while dragging
+        onCellMouseDown(cell, e.button);
+      }}
       onMouseEnter={() => onCellMouseEnter(cell)}
       onMouseUp={() => onCellMouseUp(cell)}
       title={`Year ${cell.year}, Month ${cell.month}`}

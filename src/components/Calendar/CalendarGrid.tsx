@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import type { GridCell as GridCellType, DragState, Event } from "../../types";
 import { generateGridCells, getMonthNames } from "../../utils/dateHelpers";
 import { GridCell } from "./GridCell";
@@ -55,12 +55,36 @@ export function CalendarGrid({
 
   const years = Array.from(cellsByYear.keys()).sort((a, b) => a - b);
 
-  const handleCellClick = () => {
-    // Don't create modal on click - let mouse up handle it
-    // This prevents duplicate modal creation
+  // Mirror of dragState for event handlers that must not see stale closures
+  const dragRef = useRef(dragState);
+  dragRef.current = dragState;
+
+  const finishDrag = (cell?: GridCellType) => {
+    const { isDragging, startCell, endCell } = dragRef.current;
+    if (!isDragging || !startCell) return;
+    const end = cell ?? endCell ?? startCell;
+    const reset = { isDragging: false, startCell: null, endCell: null };
+    dragRef.current = reset; // guard against a second mouseup in the same tick
+    setDragState(reset);
+    onCreateEvent(startCell, end);
   };
 
-  const handleCellMouseDown = (cell: GridCellType) => {
+  // End the drag wherever the mouse is released (over an event bar, the year
+  // label, outside the grid, ...), exactly once.
+  useEffect(() => {
+    if (!dragState.isDragging) return;
+    const onUp = () => finishDrag();
+    window.addEventListener("mouseup", onUp);
+    return () => window.removeEventListener("mouseup", onUp);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragState.isDragging]);
+
+  const handleCellClick = () => {
+    // Creation happens on mouseup so click + drag share one code path
+  };
+
+  const handleCellMouseDown = (cell: GridCellType, button = 0) => {
+    if (button !== 0) return; // ignore right/middle clicks
     setDragState({
       isDragging: true,
       startCell: cell,
@@ -69,7 +93,7 @@ export function CalendarGrid({
   };
 
   const handleCellMouseEnter = (cell: GridCellType) => {
-    if (dragState.isDragging) {
+    if (dragRef.current.isDragging) {
       setDragState((prev) => ({
         ...prev,
         endCell: cell,
@@ -77,39 +101,8 @@ export function CalendarGrid({
     }
   };
 
-  const handleCellMouseUp = (cell?: GridCellType) => {
-    if (dragState.isDragging && dragState.startCell) {
-      // This was a drag operation
-      const start = dragState.startCell;
-      const end = dragState.endCell || cell || start;
-
-      onCreateEvent(start, end);
-
-      setDragState({
-        isDragging: false,
-        startCell: null,
-        endCell: null,
-      });
-    } else if (cell && !dragState.isDragging) {
-      // This was a single click (no drag started)
-      onCreateEvent(cell);
-    }
-  };
-
-  const handleContainerMouseUp = () => {
-    // Handle mouse up on container (end drag if dragging)
-    if (dragState.isDragging && dragState.startCell) {
-      const start = dragState.startCell;
-      const end = dragState.endCell || start;
-
-      onCreateEvent(start, end);
-
-      setDragState({
-        isDragging: false,
-        startCell: null,
-        endCell: null,
-      });
-    }
+  const handleCellMouseUp = (cell: GridCellType) => {
+    finishDrag(cell);
   };
 
   const isCellInDragSelection = (cell: GridCellType): boolean => {
@@ -163,11 +156,7 @@ export function CalendarGrid({
       </div>
 
       {/* Calendar Content */}
-      <div
-        className="px-2 sm:px-4 pb-4"
-        onMouseUp={handleContainerMouseUp}
-        onMouseLeave={handleContainerMouseUp}
-      >
+      <div className="px-2 sm:px-4 pb-4">
         <div className="calendar-container">
           {/* Grid rows by year */}
           {years.map((year, yearIndex) => {

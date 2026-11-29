@@ -1,28 +1,27 @@
 // Utility to handle dialogs in both Tauri and web environments
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let tauriDialog: any = null;
+type TauriDialog = typeof import("@tauri-apps/plugin-dialog");
 
-// Check if we're running in Tauri
-const isTauri = () => {
-  return "__TAURI__" in window;
-};
+let tauriDialog: TauriDialog | null = null;
 
-// Lazy load Tauri dialog API only if in Tauri environment
-const getTauriDialog = async () => {
+// Tauri v2 always injects __TAURI_INTERNALS__; __TAURI__ only exists when
+// `withGlobalTauri` is enabled, which this app doesn't use.
+const isTauri = () =>
+  typeof window !== "undefined" &&
+  ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
+
+// Lazy load Tauri dialog API only if in Tauri environment. A regular dynamic
+// import lets Vite bundle it as a separate chunk that the web build never loads.
+const getTauriDialog = async (): Promise<TauriDialog | null> => {
   if (tauriDialog) return tauriDialog;
-  if (isTauri()) {
-    try {
-      // Use Function constructor to avoid TypeScript trying to resolve the import at compile time
-      const importFn = new Function('modulePath', 'return import(modulePath)');
-      tauriDialog = await importFn("@tauri-apps/plugin-dialog");
-      return tauriDialog;
-    } catch (error) {
-      console.error("Failed to load Tauri dialog API:", error);
-      return null;
-    }
+  if (!isTauri()) return null;
+  try {
+    tauriDialog = await import("@tauri-apps/plugin-dialog");
+    return tauriDialog;
+  } catch (error) {
+    console.error("Failed to load Tauri dialog API:", error);
+    return null;
   }
-  return null;
 };
 
 /**
@@ -37,18 +36,19 @@ export async function askConfirm(
   }
 ): Promise<boolean> {
   const dialog = await getTauriDialog();
-  
+
   if (dialog) {
-    // Use Tauri dialog
-    return await dialog.ask(message, {
-      title: options?.title || "Confirm",
-      okLabel: options?.okLabel || "OK",
-      cancelLabel: options?.cancelLabel || "Cancel",
-    });
-  } else {
-    // Fall back to browser confirm
-    return confirm(message);
+    try {
+      return await dialog.ask(message, {
+        title: options?.title || "Confirm",
+        okLabel: options?.okLabel || "OK",
+        cancelLabel: options?.cancelLabel || "Cancel",
+      });
+    } catch (error) {
+      console.error("Tauri dialog failed, falling back:", error);
+    }
   }
+  return confirm(message);
 }
 
 /**
@@ -62,16 +62,17 @@ export async function showMessage(
   }
 ): Promise<void> {
   const dialog = await getTauriDialog();
-  
-  if (dialog) {
-    // Use Tauri dialog
-    await dialog.message(message, {
-      title: options?.title || "Message",
-      okLabel: options?.okLabel || "OK",
-    });
-  } else {
-    // Fall back to browser alert
-    alert(message);
-  }
-}
 
+  if (dialog) {
+    try {
+      await dialog.message(message, {
+        title: options?.title || "Message",
+        okLabel: options?.okLabel || "OK",
+      });
+      return;
+    } catch (error) {
+      console.error("Tauri dialog failed, falling back:", error);
+    }
+  }
+  alert(message);
+}

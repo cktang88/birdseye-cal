@@ -53,9 +53,12 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     // Validate and save duration
     const durationMatch = durationInput
       .trim()
-      .match(/^(\d+\.?\d*)\s*([ymwdh])$/i);
-    if (durationMatch) {
-      setDefaultEventDuration(durationInput.trim().toLowerCase());
+      .match(/^(\d+\.?\d*)\s*([ymwd])$/i);
+    if (durationMatch && parseFloat(durationMatch[1]) > 0) {
+      // Store normalized (no whitespace, lowercase) so the event modal can parse it
+      setDefaultEventDuration(
+        `${durationMatch[1]}${durationMatch[2].toLowerCase()}`
+      );
     } else if (durationInput.trim() === "") {
       // If empty, reset to default
       setDefaultEventDuration("1m");
@@ -70,7 +73,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     setBirthday(null);
   };
 
-  const handleAddCalendar = (e: React.FormEvent) => {
+  const handleAddCalendar = (e: React.SyntheticEvent) => {
     e.preventDefault();
     if (newCalendarName.trim()) {
       addCalendar({
@@ -123,6 +126,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         endDate: event.endDate,
         color: event.color,
         calendarId: newCalendarId,
+        ...(event.duration ? { duration: event.duration } : {}),
       });
     });
   };
@@ -168,6 +172,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         startDate: event.startDate,
         endDate: event.endDate,
         color: event.color,
+        ...(event.duration ? { duration: event.duration } : {}),
       })),
       exportDate: new Date().toISOString(),
       version: "1.0",
@@ -226,25 +231,43 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           color: importData.calendar.color || EVENT_COLORS[0],
         });
 
-        // Import events with the correct calendar ID
-        importData.events.forEach(
-          (event: {
-            name: string;
-            startDate: string;
-            endDate: string;
-            color: string;
-          }) => {
-            addEvent({
-              name: event.name,
-              startDate: event.startDate,
-              endDate: event.endDate,
-              color: event.color,
-              calendarId: newCalendarId,
-            });
+        // Import events with the correct calendar ID, skipping malformed ones
+        let skipped = 0;
+        for (const raw of importData.events as unknown[]) {
+          const ev = raw as Record<string, unknown>;
+          const isDate = (v: unknown): v is string =>
+            typeof v === "string" &&
+            /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+            !Number.isNaN(Date.parse(v));
+          if (!ev || !isDate(ev.startDate) || !isDate(ev.endDate)) {
+            skipped++;
+            continue;
           }
-        );
+          let startDate = ev.startDate;
+          let endDate = ev.endDate;
+          if (endDate < startDate) [startDate, endDate] = [endDate, startDate];
+          addEvent({
+            name:
+              typeof ev.name === "string" && ev.name.trim()
+                ? ev.name
+                : "Untitled",
+            startDate,
+            endDate,
+            color:
+              typeof ev.color === "string" && /^#[0-9a-f]{6}$/i.test(ev.color)
+                ? ev.color
+                : EVENT_COLORS[0],
+            calendarId: newCalendarId,
+            ...(typeof ev.duration === "string"
+              ? { duration: ev.duration }
+              : {}),
+          });
+        }
 
-        await showMessage(`Calendar "${uniqueName}" imported successfully!`, {
+        await showMessage(
+          `Calendar "${uniqueName}" imported successfully!` +
+            (skipped ? ` (${skipped} invalid event(s) skipped)` : ""),
+          {
           title: "Import Successful",
           okLabel: "OK",
         });
@@ -331,8 +354,16 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                         value={editingName}
                         onChange={(e) => setEditingName(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") handleSaveRename();
-                          if (e.key === "Escape") handleCancelRename();
+                          // preventDefault: otherwise Enter submits (and closes)
+                          // the whole settings form
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleSaveRename();
+                          }
+                          if (e.key === "Escape") {
+                            e.preventDefault();
+                            handleCancelRename();
+                          }
                         }}
                         className="flex-1 px-2 py-1 border border-blue-500 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                         autoFocus
@@ -445,6 +476,12 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     type="text"
                     value={newCalendarName}
                     onChange={(e) => setNewCalendarName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddCalendar(e);
+                      }
+                    }}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                     placeholder="e.g., Work, Personal, Family"
                   />

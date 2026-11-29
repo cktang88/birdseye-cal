@@ -7,7 +7,9 @@
   ],
   "permissions": [
     "core:default",
+    "dialog:allow-ask",
     "dialog:allow-confirm",
+    "dialog:allow-message",
     "dialog:allow-open",
     "dialog:allow-save"
   ]

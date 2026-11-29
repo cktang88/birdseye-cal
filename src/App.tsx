@@ -34,23 +34,16 @@ function App() {
   const { calendars, activeCalendarId, setActiveCalendar } = useUserStore();
 
   const handleCreateEvent = (startCell: GridCell, endCell?: GridCell) => {
-    let startDate = toISODateString(startCell.date);
-
-    // For the end date, use the last day of the selected month to make selection inclusive
-    let endDate: string;
-    if (endCell) {
-      const endMonthDate = new Date(endCell.year, endCell.month, 0); // Last day of the month
-      endDate = toISODateString(endMonthDate);
-    } else {
-      // Single cell selection - use last day of that month
-      const endMonthDate = new Date(startCell.year, startCell.month, 0);
-      endDate = toISODateString(endMonthDate);
+    // Order the cells so dragging backwards still covers both full months
+    let first = startCell;
+    let last = endCell ?? startCell;
+    if (last.year * 12 + last.month < first.year * 12 + first.month) {
+      [first, last] = [last, first];
     }
 
-    // Swap dates if user dragged backwards
-    if (endDate < startDate) {
-      [startDate, endDate] = [endDate, startDate];
-    }
+    const startDate = toISODateString(first.date);
+    // Inclusive end: last day of the final selected month
+    const endDate = toISODateString(new Date(last.year, last.month, 0));
 
     // Calculate duration from the drag selection
     const duration = calculateDurationFromDates(startDate, endDate);

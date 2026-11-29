@@ -176,7 +176,8 @@ export function EventModal({
     // Find existing event with the same name in the same calendar (case-insensitive)
     const matchingEvent = events.find(
       (event) =>
-        event.calendarId === formData.calendarId &&
+        // Legacy events without calendarId belong to the default calendar
+        (event.calendarId || DEFAULT_CALENDAR_ID) === formData.calendarId &&
         event.name.trim().toLowerCase() === formData.name.trim().toLowerCase()
     );
 
@@ -201,7 +202,7 @@ export function EventModal({
 
     // Get unique event names from existing events in the same calendar
     const calendarEvents = events.filter(
-      (e) => e.calendarId === formData.calendarId
+      (e) => (e.calendarId || DEFAULT_CALENDAR_ID) === formData.calendarId
     );
     const uniqueNames = Array.from(new Set(calendarEvents.map((e) => e.name)));
 

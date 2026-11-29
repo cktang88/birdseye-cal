@@ -85,7 +85,8 @@ export function calculateEventLanes(
 
     // Find the first available lane (lowest number not in occupiedLanes)
     let assignedLane = 0;
-    while (occupiedLanes.has(assignedLane) && assignedLane < 6) {
+    // No cap: capping made the 8th+ overlapping event draw on top of another
+    while (occupiedLanes.has(assignedLane)) {
       assignedLane++;
     }
 

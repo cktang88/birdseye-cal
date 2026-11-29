@@ -5,7 +5,12 @@ import {
   getDaysInMonth,
   format,
   parseISO,
-  startOfMonth
+  startOfMonth,
+  addMonths,
+  addYears,
+  addDays,
+  addWeeks,
+  isValid,
 } from 'date-fns';
 import type { GridCell } from '../types';
 import { EVENT_COLORS } from '../constants/grid';
@@ -186,8 +191,11 @@ export function parseDurationAndCalculateEndDate(
     const value = parseFloat(match[1]);
     const unit = match[2].toLowerCase();
 
-    const start = new Date(startDate);
-    let end = new Date(start);
+    // parseISO treats "YYYY-MM-DD" as LOCAL midnight. `new Date(str)` treats it
+    // as UTC, which shifts the date back a day in negative-offset timezones.
+    const start = parseISO(startDate);
+    if (!isValid(start)) return null;
+    let end = start;
 
     // For fractional values, convert to days for accurate calculation
     const hasFraction = value % 1 !== 0;
@@ -213,27 +221,25 @@ export function parseDurationAndCalculateEndDate(
         default:
           return null;
       }
-      // Add days using milliseconds for precision
-      end = new Date(
-        start.getTime() + Math.round(daysToAdd * 24 * 60 * 60 * 1000)
-      );
+      // Calendar-day arithmetic (millisecond math drifts across DST changes)
+      end = addDays(start, Math.round(daysToAdd));
     } else {
-      // For whole numbers, use the built-in methods for more accurate month/year handling
+      // Whole numbers: date-fns clamps to month end (Jan 31 + 1m = Feb 28/29)
       switch (unit) {
-        case "y": // years
-          end.setFullYear(end.getFullYear() + value);
+        case "y":
+          end = addYears(start, value);
           break;
-        case "m": // months
-          end.setMonth(end.getMonth() + value);
+        case "m":
+          end = addMonths(start, value);
           break;
-        case "w": // weeks
-          end.setDate(end.getDate() + value * 7);
+        case "w":
+          end = addWeeks(start, value);
           break;
-        case "d": // days
-          end.setDate(end.getDate() + value);
+        case "d":
+          end = addDays(start, value);
           break;
-        case "h": // hours
-          end.setHours(end.getHours() + value);
+        case "h":
+          end = new Date(start.getTime() + value * 60 * 60 * 1000);
           break;
         default:
           return null;
@@ -253,12 +259,32 @@ export function calculateDurationFromDates(
 ): string {
   if (!startDate || !endDate) return "1m";
 
-  const start = new Date(startDate);
-  const end = new Date(endDate);
+  const start = parseISO(startDate);
+  const end = parseISO(endDate);
+  if (!isValid(start) || !isValid(end)) return "1m";
+
+  // Ranges covering whole months (e.g. a drag selection from the 1st of one
+  // month to the last day of another) map exactly to an "Nm" duration.
+  const endExclusive = addDays(end, 1);
+  const wholeMonths =
+    (endExclusive.getFullYear() - start.getFullYear()) * 12 +
+    (endExclusive.getMonth() - start.getMonth());
+  if (
+    wholeMonths >= 1 &&
+    toISODateString(addMonths(start, wholeMonths)) ===
+      toISODateString(endExclusive)
+  ) {
+    if (wholeMonths >= 12 && wholeMonths % 12 === 0) {
+      return `${wholeMonths / 12}y`;
+    }
+    if (wholeMonths < 12) return `${wholeMonths}m`;
+    return `${Math.round((wholeMonths / 12) * 10) / 10}y`;
+  }
 
   // Calculate difference in milliseconds
   const diffMs = end.getTime() - start.getTime();
-  const diffDays = diffMs / (1000 * 60 * 60 * 24);
+  // Round to whole days so DST transitions don't skew the result
+  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
 
   // If less than 7 days, return in days
   if (diffDays < 7) {
