@@ -17,8 +17,16 @@
   --calendar-scale: 1;
 }
 
+html,
+body,
+#root {
+  height: 100%;
+}
+
 body {
   margin: 0;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
   font-family: system-ui, -apple-system, sans-serif;
   /* Prevent text selection during drag operations in Tauri */
   -webkit-user-select: none;
@@ -118,5 +126,46 @@ input, textarea, [contenteditable="true"] {
 @media (max-width: 1000px) {
   :root {
     --year-label-width: 48px;
+  }
+}
+
+/* Year column stays visible while scrolling horizontally */
+.calendar-sticky-left {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+}
+
+/* ---------- Compact / mobile layout (keep in sync with useIsCompact) ---------- */
+@media (max-width: 768px) {
+  :root {
+    --cell-height: 64px;
+    --year-label-width: 40px;
+    /* 12 readable month columns; the grid scrolls horizontally if needed */
+    --calendar-min-width: calc(12 * 52px + var(--year-label-width));
+  }
+
+  .calendar-container {
+    min-width: var(--calendar-min-width);
+  }
+
+  .calendar-months-header,
+  .calendar-months-row {
+    grid-template-columns: repeat(12, minmax(52px, 1fr));
+  }
+
+  .calendar-month-label {
+    font-size: 0.7rem;
+  }
+
+  .calendar-year-label {
+    font-size: 0.75rem;
+  }
+
+  /* iOS zooms the page when focusing inputs smaller than 16px */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }

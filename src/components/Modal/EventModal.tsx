@@ -351,9 +351,9 @@ export function EventModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 backdrop-blur-xs bg-white/10 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md shadow-2xl border border-gray-200">
-        <h2 className="text-2xl font-bold mb-4">
+    <div className="fixed inset-0 backdrop-blur-xs bg-black/20 sm:bg-white/10 flex items-end sm:items-center justify-center z-50 sm:p-4">
+      <div className="bg-white rounded-t-2xl sm:rounded-lg p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] w-full max-w-md shadow-2xl border border-gray-200 max-h-[90dvh] overflow-y-auto overscroll-contain">
+        <h2 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4">
           {existingEvent ? "Edit Event" : "Create Event"}
         </h2>
 
@@ -467,7 +467,7 @@ export function EventModal({
                     setFormData((prev) => ({ ...prev, color }));
                     setIsManualColorChange(true);
                   }}
-                  className={`w-10 h-10 rounded-md transition-all ${
+                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-md transition-all ${
                     formData.color === color
                       ? "ring-2 ring-offset-2 ring-gray-800 scale-110"
                       : "hover:scale-105"

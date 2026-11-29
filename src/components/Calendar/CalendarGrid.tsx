@@ -5,6 +5,7 @@ import { GridCell } from "./GridCell";
 import { EventBar } from "./EventBar";
 import type { EventLayoutInfo } from "../../utils/eventLayout";
 import { useUserStore } from "../../store/userStore";
+import { useIsCompact } from "../../hooks/useIsCompact";
 
 interface CalendarGridProps {
   startYear: number;
@@ -24,6 +25,7 @@ export function CalendarGrid({
   onEventClick,
 }: CalendarGridProps) {
   const { birthday } = useUserStore();
+  const compact = useIsCompact();
 
   const [dragState, setDragState] = useState<DragState>({
     isDragging: false,
@@ -139,12 +141,13 @@ export function CalendarGrid({
   const monthNames = useMemo(() => getMonthNames(), []);
 
   return (
-    <>
+    <div className="min-w-fit">
       {/* Sticky Months Header */}
-      <div className="sticky top-0 z-10 bg-white border-b-2 border-gray-300 px-4 py-3 shadow-md">
+      <div className="calendar-months-sticky sticky top-0 z-20 bg-white border-b-2 border-gray-300 px-2 sm:px-4 py-2 sm:py-3 shadow-md">
         <div className="calendar-container">
           <div className="calendar-header">
-            <div className="calendar-year-label" /> {/* Year label space */}
+            <div className="calendar-year-label calendar-sticky-left bg-white" />{" "}
+            {/* Year label space */}
             <div className="calendar-months-header">
               {monthNames.map((monthName, index) => (
                 <div
@@ -161,7 +164,7 @@ export function CalendarGrid({
 
       {/* Calendar Content */}
       <div
-        className="px-4 pb-4"
+        className="px-2 sm:px-4 pb-4"
         onMouseUp={handleContainerMouseUp}
         onMouseLeave={handleContainerMouseUp}
       >
@@ -176,10 +179,16 @@ export function CalendarGrid({
                 key={year}
                 className={`calendar-year-row ${
                   yearIndex > 0 ? "border-t-2 border-gray-400" : "mt-4"
-                } ${isEvenYear ? "bg-gray-50" : "bg-white"} -mx-4 px-4 py-8`}
+                } ${
+                  isEvenYear ? "bg-gray-50" : "bg-white"
+                } -mx-2 px-2 sm:-mx-4 sm:px-4 py-2 sm:py-8`}
               >
                 {/* Year label */}
-                <div className="calendar-year-label text-base font-bold text-gray-800 pr-2 text-right select-none">
+                <div
+                  className={`calendar-year-label calendar-sticky-left ${
+                    isEvenYear ? "bg-gray-50" : "bg-white"
+                  } font-bold text-gray-800 pr-1 sm:pr-2 text-right select-none`}
+                >
                   {year}
                 </div>
 
@@ -214,6 +223,7 @@ export function CalendarGrid({
                           lane={lane}
                           maxLanesUsed={maxLanesUsed}
                           onEventClick={onEventClick}
+                          compact={compact}
                         />
                       );
                     })}
@@ -224,6 +234,6 @@ export function CalendarGrid({
           })}
         </div>
       </div>
-    </>
+    </div>
   );
 }

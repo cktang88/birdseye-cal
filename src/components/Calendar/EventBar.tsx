@@ -5,7 +5,11 @@ import {
   getMonthFraction,
   getMonthFractionEnd,
 } from "../../utils/dateHelpers";
-import { LANE_HEIGHT_PX, LANE_TOP_OFFSET_PX } from "../../constants/grid";
+import {
+  LANE_HEIGHT_PX,
+  LANE_TOP_OFFSET_PX,
+  COMPACT_LANE_HEIGHT_PX,
+} from "../../constants/grid";
 import { getDarkerTextColor } from "../../utils/colorHelpers";
 
 interface EventBarProps {
@@ -15,6 +19,7 @@ interface EventBarProps {
   lane: number; // 0-5, determines vertical position
   maxLanesUsed: number; // Number of overlapping events (1-6) for dynamic height
   onEventClick: (event: Event) => void;
+  compact?: boolean;
 }
 
 export function EventBar({
@@ -24,6 +29,7 @@ export function EventBar({
   lane,
   maxLanesUsed,
   onEventClick,
+  compact = false,
 }: EventBarProps) {
   const startDate = fromISODateString(event.startDate);
   const endDate = fromISODateString(event.endDate);
@@ -73,7 +79,8 @@ export function EventBar({
 
   // Calculate dynamic height based on number of overlapping events
   // Minimum of 2 lanes to ensure single events are 50% of max height
-  const eventHeight = LANE_HEIGHT_PX / Math.max(maxLanesUsed, 4);
+  const laneHeight = compact ? COMPACT_LANE_HEIGHT_PX : LANE_HEIGHT_PX;
+  const eventHeight = laneHeight / Math.max(maxLanesUsed, 4);
 
   // Calculate vertical position based on lane
   const top = lane * eventHeight + LANE_TOP_OFFSET_PX;
@@ -97,7 +104,7 @@ export function EventBar({
   const isEventStart = startPos.year === year;
   const isEventEnd = endPos.year === year;
 
-  const BORDER_RADIUS_PX = "12px";
+  const BORDER_RADIUS_PX = compact ? "8px" : "12px";
 
   const borderRadius = `${isEventStart ? BORDER_RADIUS_PX : "0px"} ${
     isEventEnd ? BORDER_RADIUS_PX : "0px"
@@ -109,7 +116,7 @@ export function EventBar({
   const textColor = getDarkerTextColor(event.color);
 
   // Minimum width for clickability/visibility
-  const MIN_WIDTH_PX = 16;
+  const MIN_WIDTH_PX = compact ? 12 : 16;
 
   return (
     <div
@@ -130,7 +137,7 @@ export function EventBar({
       title={event.name}
     >
       <span
-        className={`${textSize} ${lineHeight} font-medium px-1.5 whitespace-nowrap truncate`}
+        className={`${textSize} ${lineHeight} font-medium ${compact ? "px-1" : "px-1.5"} whitespace-nowrap truncate`}
         style={{ color: textColor }}
       >
         {event.name}

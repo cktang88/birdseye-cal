@@ -110,19 +110,19 @@ function App() {
   }, [filteredEvents, yearRange]);
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50">
+    <div className="h-dvh flex flex-col bg-gray-50">
       {/* Header */}
-      <header className="shrink-0 bg-white border-b border-gray-200 px-6 py-4 z-20">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">
+      <header className="shrink-0 bg-white border-b border-gray-200 px-3 py-2 sm:px-6 sm:py-4 z-30 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <div className="flex items-center sm:items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-bold text-gray-800 truncate">
               BirdsEye Calendar
             </h1>
-            <p className="text-sm text-gray-600 mt-1">
+            <p className="hidden sm:block text-sm text-gray-600 mt-1">
               Long-term event visualization • Click or drag to create events
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Calendar Switcher */}
             <Dropdown
               value={activeCalendarId}
@@ -131,7 +131,7 @@ function App() {
                 value: calendar.id,
                 label: calendar.name,
               }))}
-              className="min-w-[200px]"
+              className="w-36 sm:w-auto sm:min-w-[200px]"
             />
 
             {/* Settings Button */}
@@ -165,7 +165,7 @@ function App() {
       </header>
 
       {/* Main Content - Scrollable */}
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 min-h-0 overflow-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
         {/* Calendar Grid with integrated event bars */}
         <CalendarGrid
           startYear={yearRange.start}

@@ -15,6 +15,9 @@ export const CELL_TOTAL_WIDTH_PX = CELL_WIDTH_PX + CELL_GAP_PX; // 128px
 export const LANE_HEIGHT_PX = 120; // Height for event lanes (divided by number of overlapping events, supports up to 6)
 export const LANE_TOP_OFFSET_PX = 4; // Top padding before first lane
 
+// Compact (mobile) equivalents - keep in sync with index.css compact breakpoint
+export const COMPACT_LANE_HEIGHT_PX = 64;
+
 // Color palette for events (Apple Calendar inspired colors - lighter/pastel versions)
 export const EVENT_COLORS = [
   '#FFB3B0', // Red (soft red)
