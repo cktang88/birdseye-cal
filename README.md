@@ -2,6 +2,8 @@
 
 A frontend-only React application for visualizing long-running events across months and years. Events are displayed as horizontal bars on a grid where the x-axis represents months and the y-axis represents years.
 
+**Try it in your browser:** [cktang88.github.io/birdseye-cal](https://cktang88.github.io/birdseye-cal/) (works on mobile too)
+
 Download latest release: [here](https://github.com/cktang88/birdseye-cal/releases)
 
 ![Calendar View](./image.png)
